@@ -6,7 +6,7 @@
   "code": "RNCP38565",
   "niveau": "3",
   "certif": "ministère de l’Éducation nationale",
-  "voie": "Préparation en ligne aux épreuves professionnelles EP1, EP2 et EP3. Examen en candidat individuel (candidat libre), inscription auprès du rectorat ou du service des examens de votre académie ; au moins 14 semaines (448 heures) de stage ou d’expérience à trouver soi-même et à justifier, dont 3 semaines auprès d’enfants de moins de 3 ans."
+  "voie": "Préparation en ligne aux épreuves professionnelles EP1, EP2 et EP3. Examen en candidat individuel, inscription auprès du rectorat ou du service des examens de votre académie ; au moins 14 semaines (448 heures) de stage ou d’expérience à trouver soi-même et à justifier, dont 3 semaines auprès d’enfants de moins de 3 ans."
  },
  "cap_domaine_general": {
   "type": "module",
@@ -46,7 +46,7 @@
   "code": "RNCP37669",
   "niveau": "3",
   "certif": "ministère de l’Éducation nationale",
-  "voie": "Préparation en ligne aux deux épreuves professionnelles orales (EP1 et EP2). Examen en candidat libre, inscription auprès du rectorat ou du service des examens de votre académie ; stage ou expérience en structure pour personnes âgées à réaliser et à justifier selon la note de l’académie (14 semaines dans les trois ans pour la session 2026), indispensable pour rédiger les fiches."
+  "voie": "Préparation en ligne aux deux épreuves professionnelles orales (EP1 et EP2). Examen en candidat individuel, inscription auprès du rectorat ou du service des examens de votre académie ; stage ou expérience en structure pour personnes âgées à réaliser et à justifier selon la note de l’académie (14 semaines dans les trois ans pour la session 2026), indispensable pour rédiger les fiches."
  },
  "bac_assp": {
   "type": "diplome",
@@ -55,7 +55,7 @@
   "code": "RNCP37231",
   "niveau": "4",
   "certif": "ministère de l’Éducation nationale",
-  "voie": "Préparation en ligne aux épreuves professionnelles E2, E31, E32 et E33. Examen en candidat individuel (candidat libre), inscription auprès du rectorat ou du service des examens de votre académie ; périodes en milieu professionnel (22 semaines dans le diplôme) ou expérience professionnelle à trouver soi-même et à justifier selon la note de l’académie."
+  "voie": "Préparation en ligne aux épreuves professionnelles E2, E31, E32 et E33. Examen en candidat individuel, inscription auprès du rectorat ou du service des examens de votre académie ; périodes en milieu professionnel (22 semaines dans le diplôme) ou expérience professionnelle à trouver soi-même et à justifier selon la note de l’académie."
  },
  "bts_esf": {
   "type": "diplome",
@@ -64,7 +64,7 @@
   "code": "RNCP36938",
   "niveau": "5",
   "certif": "ministère chargé de l’Enseignement supérieur (examen organisé par les rectorats de l’Éducation nationale)",
-  "voie": "Préparation en ligne aux six épreuves (E1 à E6). Examen en candidat individuel (candidat libre), toutes les épreuves en forme ponctuelle, inscription auprès du service des examens de votre académie ; conditions d’accès (notamment trois ans d’expérience professionnelle) et stage ou rapport d’activités pour l’épreuve E3 à vérifier et à justifier vous-même."
+  "voie": "Préparation en ligne aux six épreuves (E1 à E6). Examen en candidat individuel, toutes les épreuves en forme ponctuelle, inscription auprès du service des examens de votre académie ; conditions d’accès (notamment trois ans d’expérience professionnelle) et stage ou rapport d’activités pour l’épreuve E3 à vérifier et à justifier vous-même."
  },
  "bts_sp3s": {
   "type": "diplome",
@@ -73,7 +73,7 @@
   "code": "RNCP36939",
   "niveau": "5",
   "certif": "ministère de l’Enseignement supérieur et de la Recherche",
-  "voie": "Préparation en ligne aux épreuves professionnelles (E4 territoire, E5 accompagnement et coordination du parcours, E6 projet et démarche qualité) et à l’épreuve de gestion E3. Examen en candidat libre, en forme ponctuelle, inscription auprès de l’académie ; stages ou expérience dans le secteur à trouver et à justifier par l’élève ; épreuves générales (culture générale, langue vivante) à préparer par ailleurs ou dispense à demander."
+  "voie": "Préparation en ligne aux épreuves professionnelles (E4 territoire, E5 accompagnement et coordination du parcours, E6 projet et démarche qualité) et à l’épreuve de gestion E3. Examen en candidat individuel, en forme ponctuelle, inscription auprès de l’académie ; stages ou expérience dans le secteur à trouver et à justifier par l’élève ; épreuves générales (culture générale, langue vivante) à préparer par ailleurs ou dispense à demander."
  },
  "tp_rpms": {
   "type": "diplome",

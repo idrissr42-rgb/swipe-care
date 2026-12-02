@@ -8,7 +8,7 @@
    "id": "cap_aepe",
    "icone": "baby-carriage",
    "court": "CAP AEPE",
-   "accroche": "Préparer le CAP Accompagnant éducatif petite enfance en candidat libre : les épreuves professionnelles, les périodes en milieu professionnel, le dossier et l’oral."
+   "accroche": "Préparer le CAP Accompagnant éducatif petite enfance en candidat individuel : les épreuves professionnelles, les périodes en milieu professionnel, le dossier et l’oral."
   },
   {
    "id": "cap_domaine_general",
@@ -194,25 +194,25 @@
    "id": "cap_aagga",
    "icone": "hand-heart",
    "court": "CAP AAGA",
-   "accroche": "Préparer le CAP Agent accompagnant au grand âge en candidat libre : les épreuves professionnelles, les périodes en structure à justifier et les limites du métier face aux soins."
+   "accroche": "Préparer le CAP Agent accompagnant au grand âge en candidat individuel : les épreuves professionnelles, les périodes en structure à justifier et les limites du métier face aux soins."
   },
   {
    "id": "bac_assp",
    "icone": "student",
    "court": "Bac pro ASSP",
-   "accroche": "Préparer le bac pro Accompagnement, soins et services à la personne en candidat libre : les épreuves professionnelles, les périodes en milieu professionnel et l’oral."
+   "accroche": "Préparer le bac pro Accompagnement, soins et services à la personne en candidat individuel : les épreuves professionnelles, les périodes en milieu professionnel et l’oral."
   },
   {
    "id": "bts_esf",
    "icone": "house-line",
    "court": "BTS ESF",
-   "accroche": "Préparer le BTS Économie sociale familiale en candidat libre : alimentation, logement, budget, conseil et action sociale, et les épreuves professionnelles."
+   "accroche": "Préparer le BTS Économie sociale familiale en candidat individuel : alimentation, logement, budget, conseil et action sociale, et les épreuves professionnelles."
   },
   {
    "id": "bts_sp3s",
    "icone": "buildings",
    "court": "BTS SP3S",
-   "accroche": "Préparer le BTS Services et prestations des secteurs sanitaire et social en candidat libre : accompagnement des publics, gestion de structure et épreuves professionnelles."
+   "accroche": "Préparer le BTS Services et prestations des secteurs sanitaire et social en candidat individuel : accompagnement des publics, gestion de structure et épreuves professionnelles."
   },
   {
    "id": "tp_rpms",

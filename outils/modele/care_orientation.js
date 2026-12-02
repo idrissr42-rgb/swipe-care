@@ -117,7 +117,7 @@ function acces(id,r){
  if(!D()[id])return '';
  if(/^vae_/.test(id))return 'Le diplôme s’obtient ici par la VAE : demande sur France VAE, recevabilité, dossier puis entretien avec un jury. Votre expérience doit être en rapport direct avec le diplôme ; nous vous préparons au dossier et à l’entretien, nous ne délivrons pas le diplôme.';
  if(/^tp_/.test(id))return 'Le titre se passe lors d’une session de validation dans un centre agréé par l’État (ou par la VAE), avec un dossier professionnel et des périodes en entreprise à justifier. Nous vérifions votre situation avec vous.';
- return 'Examen en candidat libre, inscription auprès du rectorat ; périodes en milieu professionnel à justifier selon votre situation.';
+ return 'Examen en candidat individuel, inscription auprès du rectorat ; périodes en milieu professionnel à justifier selon votre situation.';
 }
 function financement(id,r){
  if(D()[id])return 'Préparation : financement personnel ou par votre employeur. Le CPF et l’alternance ne sont pas possibles avec l’école pour l’instant (certification Qualiopi en cours). Le prix est affiché sur la fiche.';
