@@ -8,6 +8,17 @@
   "certif": "ministère de l’Éducation nationale",
   "voie": "Préparation en ligne aux épreuves professionnelles EP1, EP2 et EP3. Examen en candidat individuel (candidat libre), inscription auprès du rectorat ou du service des examens de votre académie ; au moins 14 semaines (448 heures) de stage ou d’expérience à trouver soi-même et à justifier, dont 3 semaines auprès d’enfants de moins de 3 ans."
  },
+ "cap_domaine_general": {
+  "type": "module",
+  "diplome": "CAP",
+  "court": "CAP",
+  "code": "",
+  "niveau": "3",
+  "certif": "ministère de l’Éducation nationale",
+  "titre": "Module de préparation aux épreuves générales du CAP, toutes spécialités",
+  "ligne": "Épreuves d’enseignement général communes à toutes les spécialités de CAP (arrêté du 30 août 2019), diplôme d’État de niveau 3.",
+  "voie": "Ce module prépare le domaine général du CAP. Il se suit avec la préparation professionnelle de votre spécialité, par exemple le CAP Accompagnant éducatif petite enfance ; les titulaires d’un CAP, d’un BEP ou d’un diplôme de niveau 4 peuvent demander des dispenses selon la note de leur académie."
+ },
  "tp_advf": {
   "type": "diplome",
   "diplome": "Titre professionnel Assistant de vie aux familles",

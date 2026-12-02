@@ -11,6 +11,12 @@
    "accroche": "Préparer le CAP Accompagnant éducatif petite enfance en candidat libre : les épreuves professionnelles, les périodes en milieu professionnel, le dossier et l’oral."
   },
   {
+   "id": "cap_domaine_general",
+   "icone": "baby-carriage",
+   "court": "Domaine général du CAP (toutes spécialités)",
+   "accroche": "Préparez les épreuves générales communes à tous les CAP : français, histoire-géographie et enseignement moral et civique, mathématiques et physique-chimie, anglais, prévention-santé-environnement et EPS, avec des sujets corrigés."
+  },
+  {
    "id": "tp_advf",
    "icone": "house-line",
    "court": "Titre pro ADVF",
@@ -241,6 +247,7 @@
    "ids": [
     "cap_aepe",
     "cap_aagga",
+    "cap_domaine_general",
     "bac_assp",
     "bts_esf",
     "bts_sp3s",
