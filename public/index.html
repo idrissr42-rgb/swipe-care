@@ -2812,6 +2812,48 @@ return async function(corps){const r=await handler(new Request('https://essai.lo
 .pt-box input{width:100%;padding:13px 14px;border-radius:14px;border:2px solid var(--bleu-fond,#F3F8F5);font-size:1.15rem;letter-spacing:.18em;text-align:center;text-transform:uppercase;font-family:inherit;margin-bottom:12px}
 .pt-box input:focus{outline:none;border-color:var(--bleu,#17413A)}
 .pt-err{color:var(--alerte,#D64545);font-size:.86rem;font-weight:700;min-height:1.3em;margin-bottom:8px}
+/* Espace élève : fenêtre de verre et cadenas animé (saisie, vérification, erreur, ouverture) */
+.pt-ov{background:rgba(15,20,45,.38)!important;-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.pt-ov.on{animation:pt-voile .3s ease both}
+.pt-box{position:relative;background:linear-gradient(150deg,rgba(255,255,255,.88),rgba(255,255,255,.66))!important;-webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);border:1px solid rgba(255,255,255,.9);border-radius:28px!important;box-shadow:0 30px 90px rgba(10,15,40,.35),inset 0 1px 0 #fff!important}
+.pt-ov.on .pt-box{animation:pt-entre .55s cubic-bezier(.16,1,.3,1) both}
+.pt-ov.pt-vu .pt-box{animation:none}
+.pt-box h2{text-align:center}
+.pt-cadenas{display:flex;justify-content:center;margin:-6px 0 6px}
+.pt-cadenas svg{width:78px;height:91px;overflow:visible;filter:drop-shadow(0 12px 20px color-mix(in srgb,var(--bleu,#2E5BE3) 35%,transparent));transition:transform .2s}
+.pt-c1{stop-color:var(--bleu,#2E5BE3)}.pt-c2{stop-color:var(--encre,#17265C)}
+.pt-anse{transform-box:view-box;transform-origin:86px 62px}.pt-anse path{stroke:#9aa3b8;transition:stroke .3s}
+.pt-reflet{fill:rgba(255,255,255,.28)}.pt-trou{fill:rgba(255,255,255,.55);transition:fill .3s}
+.pt-halo{opacity:0;transform-box:view-box;transform-origin:60px 88px}
+.pt-eclats path{stroke:#F2B01E;stroke-width:4;stroke-linecap:round;fill:none;opacity:0}
+.pt-ov.pt-saisie .pt-trou{fill:#fff}
+.pt-cadenas.pt-tic svg{animation:pt-tic .18s ease}
+.pt-points{display:flex;justify-content:center;gap:6px;margin:-4px 0 12px;min-height:8px}
+.pt-points i{width:7px;height:7px;border-radius:50%;background:rgba(92,107,148,.25);transition:background .2s,transform .2s}
+.pt-points i.on{background:var(--bleu,#2E5BE3);transform:scale(1.2);box-shadow:0 0 8px color-mix(in srgb,var(--bleu,#2E5BE3) 60%,transparent)}
+.pt-box input:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--bleu,#2E5BE3) 16%,transparent)}
+.pt-box #pt-ok{position:relative;overflow:hidden;min-height:50px}
+.pt-ov.pt-attente #pt-ok{color:transparent!important}
+.pt-ov.pt-attente #pt-ok::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:pt-tourne .7s linear infinite}
+.pt-ov.pt-attente .pt-cadenas svg{animation:pt-respire .9s ease-in-out infinite}.pt-ov.pt-attente .pt-anse{animation:pt-secoue .45s ease-in-out infinite}
+.pt-ov.pt-erreur .pt-box{animation:pt-non .55s cubic-bezier(.36,.07,.19,.97) both}
+.pt-ov.pt-erreur .pt-c1,.pt-ov.pt-erreur .pt-c2{stop-color:#D64545}.pt-ov.pt-erreur .pt-anse path{stroke:#D64545}
+.pt-ov.pt-ouvert .pt-anse{animation:pt-ouvre .6s cubic-bezier(.34,1.56,.64,1) forwards}
+.pt-ov.pt-ouvert .pt-c1{stop-color:#10b981}.pt-ov.pt-ouvert .pt-c2{stop-color:#06b6d4}.pt-ov.pt-ouvert .pt-anse path{stroke:#10b981}
+.pt-ov.pt-ouvert .pt-halo{animation:pt-eclat .7s .25s ease-out forwards}.pt-ov.pt-ouvert .pt-eclats path{animation:pt-rayons .6s .3s ease-out forwards}
+.pt-ov.pt-ouvert .pt-box{animation:pt-part .45s .6s cubic-bezier(.4,0,1,1) forwards}
+@keyframes pt-voile{from{opacity:0}to{opacity:1}}
+@keyframes pt-entre{from{opacity:0;transform:translateY(18px) scale(.94);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pt-tic{50%{transform:scale(1.06) rotate(-2deg)}}
+@keyframes pt-respire{50%{transform:scale(1.06)}}
+@keyframes pt-secoue{0%,100%{transform:translateY(-2px)}50%{transform:translateY(-6px)}}
+@keyframes pt-tourne{to{transform:rotate(360deg)}}
+@keyframes pt-non{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+@keyframes pt-ouvre{45%{transform:translateY(-16px)}100%{transform:translateY(-16px) rotate(-38deg)}}
+@keyframes pt-eclat{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes pt-rayons{0%{opacity:0;stroke-dasharray:0 20}40%{opacity:1}100%{opacity:0;stroke-dasharray:8 20}}
+@keyframes pt-part{to{opacity:0;transform:scale(1.05);filter:blur(8px)}}
+@media(prefers-reduced-motion:reduce){.pt-ov *,.pt-ov{animation:none!important}}
 .pt-msg{margin:8px 0;padding:10px 14px;border-radius:14px;font-size:.9rem;max-width:80%;white-space:pre-line;overflow-wrap:anywhere}
 .pt-msg.moi{background:var(--bleu-fond,#F3F8F5);margin-left:auto}
 .pt-msg.centre{background:#FFF6DD}
@@ -2883,13 +2925,24 @@ function garder(e){ses.eleve=e;try{localStorage.setItem(CLE,JSON.stringify(ses))
 var ov=document.createElement('div');ov.className='pt-ov';ov.id='pt-login';
 ov.innerHTML='<div class="pt-box"><h2>Espace élève</h2><p>Saisissez le code d’accès que le centre vous a remis.</p><p style="font-size:.72rem;line-height:1.45;color:#56685F;margin:6px 0 0">Suivi de votre formation : vos connexions (date, heure, appareil, adresse IP), votre temps actif, vos résultats et de courts contrôles de présence sont enregistrés pour prouver la réalisation de votre formation (financeurs, Qualiopi). Conservés 3 ans, consultables par la direction du centre uniquement. Détails dans le règlement intérieur.</p><input id="pt-code" maxlength="12" autocomplete="off" aria-label="Code d’accès"><div class="pt-err" id="pt-err"></div><button class="btn btn-j" id="pt-ok" style="width:100%;justify-content:center">Entrer</button><p style="margin:14px 0 0;text-align:center"><a href="#" id="pt-annuler">Retour au site</a></p>'+(ESSAI?'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid var(--bleu-fond,#F3F8F5);text-align:center"><b>Mode essai sur ce PC</b><br>Créez un accès dans le pilote, ou<br><a href="#" id="pt-demo">entrez avec un élève d\u2019essai</a></p>':'')+'</div>';
 document.body.appendChild(ov);
+/* cadenas animé au-dessus du titre, points sous le code */
+(function(){var box=ov.querySelector('.pt-box'),h=box.querySelector('h2'),c=document.createElement('div');c.className='pt-cadenas';c.setAttribute('aria-hidden','true');
+c.innerHTML='<svg viewBox="0 0 120 140"><defs><linearGradient id="pt-cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="pt-c1"/><stop offset="1" class="pt-c2"/></linearGradient><radialGradient id="pt-ch" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle class="pt-halo" cx="60" cy="88" r="58" fill="url(#pt-ch)"/><g class="pt-anse"><path d="M34 64V44a26 26 0 0 1 52 0v20" fill="none" stroke-width="11" stroke-linecap="round"/></g><rect x="18" y="60" width="84" height="66" rx="18" fill="url(#pt-cg)"/><rect class="pt-reflet" x="24" y="65" width="72" height="18" rx="9"/><g class="pt-trou"><circle cx="60" cy="90" r="8"/><path d="M56 94h8l-2 14h-4z"/></g><g class="pt-eclats"><path d="M60 10v-8M96 26l6-6M24 26l-6-6M108 60h8M4 60h8"/></g></svg>';
+box.insertBefore(c,h);var inp=$('pt-code'),pts=document.createElement('div');pts.className='pt-points';inp.parentNode.insertBefore(pts,inp.nextSibling);
+function points(){var n=inp.value.replace(/[\s-]/g,'').length,t=Math.max(6,Math.min(12,n+(n>=6?1:0))),x='';for(var k=0;k<t;k++)x+='<i'+(k<n?' class="on"':'')+'></i>';pts.innerHTML=x;}
+inp.addEventListener('input',function(){c.classList.remove('pt-tic');void c.offsetWidth;c.classList.add('pt-tic');points();});
+inp.addEventListener('focus',function(){ov.classList.add('pt-saisie');});inp.addEventListener('blur',function(){ov.classList.remove('pt-saisie');});points();
+new MutationObserver(function(){if(ov.classList.contains('on')){if(!ov._vu)ov._vu=setTimeout(function(){ov.classList.add('pt-vu');},700);}else{clearTimeout(ov._vu);ov._vu=0;ov.classList.remove('pt-vu','pt-ouvert','pt-erreur','pt-attente');points();}}).observe(ov,{attributes:true,attributeFilter:['class']});
+})();
+function ptErreur(){ov.classList.remove('pt-erreur');void ov.offsetWidth;ov.classList.add('pt-erreur');setTimeout(function(){ov.classList.remove('pt-erreur');},1400);}
+function ptOuvrir(suite){if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return suite();ov.classList.add('pt-ouvert');setTimeout(suite,1000);}
 function connecter(){
   var code=$('pt-code').value.trim().toUpperCase();if(!code)return;
-  $('pt-ok').disabled=true;$('pt-err').textContent='';
+  $('pt-ok').disabled=true;$('pt-err').textContent='';ov.classList.add('pt-attente');
   ses={code:code,eleve:null};
-  api('connexion').then(function(j){garder(j.eleve);if(window.SW_CONTENUS_COMPLETS&&window.SW_CONTENUS_COMPLETS('eleve'))return;ov.classList.remove('on');$('pt-code').value='';_espace('eleve');entrer();})
-    .catch(function(e){ses=null;if(/inconnu/.test(e.message))try{localStorage.removeItem('pontlocal_demo');}catch(x){}$('pt-err').textContent=e.message;})
-    .then(function(){$('pt-ok').disabled=false;});
+  api('connexion').then(function(j){garder(j.eleve);ov.classList.remove('pt-attente');if(window.SW_CONTENUS_COMPLETS&&window.SW_CONTENUS_COMPLETS('eleve'))return;ptOuvrir(function(){ov.classList.remove('on');$('pt-code').value='';_espace('eleve');entrer();});})
+    .catch(function(e){ses=null;if(/inconnu/.test(e.message))try{localStorage.removeItem('pontlocal_demo');}catch(x){}$('pt-err').textContent=e.message;ptErreur();})
+    .then(function(){$('pt-ok').disabled=false;ov.classList.remove('pt-attente');});
 }
 $('pt-ok').onclick=connecter;
 $('pt-code').addEventListener('keydown',function(e){if(e.key==='Enter')connecter();});
