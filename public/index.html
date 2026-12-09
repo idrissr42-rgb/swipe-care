@@ -794,6 +794,53 @@ nav.pub .sw-burger{background:rgba(255,255,255,.22)}
 .sw-act .sw-corrige{margin:10px 0 0}
 @media (max-width:700px){.sw-act{padding:12px 12px}.sw-act table,.sw-cas table,.sw-corrige table,.sw-projet table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}}
 </style>
+<style id="sl-verre-ecole">/* SL_VERRE_ECOLE — passage « verre » des plateformes d'école (demande de la direction du 09/12/2026).
+   Même recette que le pilote et que le site du groupe, dans la palette de chaque école : tout est calculé à partir
+   des variables de la charte (--bleu, --bleu-fonce, --bleu-clair, --bleu-fond, --jaune, --rouille, --encre).
+   La base ne change pas : mêmes couleurs, mêmes polices, même mise en page.
+   Le flou est réservé aux surfaces qui flottent (barre du haut, fenêtres) ; les listes ont un dégradé translucide.
+   Navigateur ancien (pas de color-mix) ou appareil qui demande moins de transparence : l'ancien rendu reste. */
+@supports (color:color-mix(in srgb,red 50%,blue)){
+:root{--vz-plaque:linear-gradient(140deg,rgba(255,255,255,.88),rgba(255,255,255,.6));--vz-reflet:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.75);
+ --vz-ombre:0 10px 34px color-mix(in srgb,var(--encre) 11%,transparent),0 2px 6px color-mix(in srgb,var(--encre) 5%,transparent);
+ --vz-flou:blur(18px) saturate(170%);
+ --vz-bande:radial-gradient(80vmax 50vmax at 94% 0%,color-mix(in srgb,var(--bleu-clair) 62%,transparent),transparent 60%),radial-gradient(70vmax 46vmax at 0% 100%,color-mix(in srgb,var(--bleu-fonce) 88%,transparent),transparent 62%),var(--bleu)}
+/* fond lumineux aux couleurs de l'école, fixe derrière la page */
+html{background:var(--bleu-fond)}
+body{background:transparent!important}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(90vmax 60vmax at 6% 0%,color-mix(in srgb,var(--bleu-clair) 36%,transparent),transparent 62%),
+ radial-gradient(80vmax 60vmax at 100% 32%,color-mix(in srgb,var(--jaune) 22%,transparent),transparent 60%),
+ radial-gradient(90vmax 70vmax at 55% 100%,color-mix(in srgb,var(--rouille) 15%,transparent),transparent 62%),var(--bleu-fond)}
+/* barre du haut : verre teinté */
+.pub{background:color-mix(in srgb,var(--bleu) 80%,transparent)!important;-webkit-backdrop-filter:var(--vz-flou);backdrop-filter:var(--vz-flou);border-bottom:1px solid rgba(255,255,255,.16);box-shadow:0 10px 30px color-mix(in srgb,var(--encre) 20%,transparent)!important}
+/* bandes de couleur : une lueur dans les angles */
+.hero,.footer-promo,.ck-quand{background:var(--vz-bande)!important}
+.ck-voie.ck-voie-d{background:var(--vz-bande)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.14),0 16px 38px color-mix(in srgb,var(--encre) 26%,transparent)!important}
+.sidebar{background:linear-gradient(180deg,color-mix(in srgb,var(--bleu) 90%,#fff),var(--bleu) 38%,var(--bleu-fonce))!important;box-shadow:inset -1px 0 0 rgba(255,255,255,.14)}
+/* plaques claires */
+.chiffres-grid,.ck-pile,.ck-voie:not(.ck-voie-d),.mp-l,.step,.stat,.fcard,.panelw{background:var(--vz-plaque)!important;box-shadow:var(--vz-ombre),var(--vz-reflet)!important}
+/* la carte des chiffres chevauche la bande de couleur : presque opaque, pour que les nombres restent nets */
+.chiffres-grid{background:linear-gradient(140deg,rgba(255,255,255,.98),rgba(255,255,255,.92))!important}
+@media(hover:hover){.step,.ck-voie,.stat,.fcard,.mp-l{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+ .step:hover,.ck-voie:hover,.stat:hover,.fcard:hover{transform:translateY(-3px)}}
+/* fenêtres : verre flouté */
+.modal{background:linear-gradient(140deg,rgba(255,255,255,.94),rgba(255,255,255,.8))!important;-webkit-backdrop-filter:var(--vz-flou);backdrop-filter:var(--vz-flou);box-shadow:0 24px 60px color-mix(in srgb,var(--encre) 30%,transparent),var(--vz-reflet)!important}
+/* boutons : un reflet, une ombre douce */
+.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 22px color-mix(in srgb,var(--encre) 16%,transparent)}
+.btn.btn-j{background:linear-gradient(180deg,color-mix(in srgb,var(--jaune) 80%,#fff),var(--jaune))!important}
+.btn.btn-b{background:linear-gradient(180deg,color-mix(in srgb,var(--bleu) 82%,#fff),var(--bleu))!important}
+.btn:active{transform:scale(.98)}
+/* pastille du logo */
+.brand .toque{border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.28),0 6px 16px color-mix(in srgb,var(--encre) 22%,transparent)}
+@media(prefers-reduced-transparency:reduce){
+ :root{--vz-plaque:#fff}
+ .pub{background:var(--bleu)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .modal{background:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce){.step,.ck-voie,.stat,.fcard,.mp-l,.btn{transition:none}}
+}
+/* SL_VERRE_ECOLE fin */</style>
 </head>
 <body>
 
