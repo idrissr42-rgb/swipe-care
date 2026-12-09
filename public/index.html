@@ -2922,8 +2922,12 @@ return async function(corps){const r=await handler(new Request('https://essai.lo
 (function(){
 'use strict';
 var PONT_URL='/api/pont', ECOLE=window.__ECOLE__||'cook', CLE='swipe_pont_'+ECOLE;
-var ESSAI=location.protocol==='file:'&&!!window.PONT_LOCAL;   // ouvert en double-clic sur le PC : pont d'essai, rien ne part sur internet
-if(!ESSAI)document.body.classList.add('pt-enligne');
+/* APERÇU (demande de la direction du 09/12/2026) : l'adresse « ?apercu=1 » ouvre un espace élève d'exemple, pour montrer l'outil
+   à un futur élève avant qu'il reçoive son accès. Tout tourne dans son navigateur avec le pont d'essai : rien ne part à l'école,
+   aucun compte n'est créé au centre, et cette séance est gardée à part de sa future vraie séance. */
+var APERCU=/[?&]apercu=1(?:&|$)/.test(location.search)&&!!window.PONT_LOCAL;if(APERCU)CLE+='_apercu';
+var ESSAI=(location.protocol==='file:'&&!!window.PONT_LOCAL)||APERCU;   // ouvert en double-clic sur le PC : pont d'essai, rien ne part sur internet
+if(!ESSAI||APERCU)document.body.classList.add('pt-enligne');
 var ses=null; try{ses=JSON.parse(localStorage.getItem(CLE)||'null');}catch(e){}
 var minutes=0, timer=null, restaure=false;
 function $(id){return document.getElementById(id);}
@@ -2970,7 +2974,7 @@ function garder(e){ses.eleve=e;try{localStorage.setItem(CLE,JSON.stringify(ses))
 
 /* ---------- Connexion ---------- */
 var ov=document.createElement('div');ov.className='pt-ov';ov.id='pt-login';
-ov.innerHTML='<div class="pt-box"><h2>Espace élève</h2><p>Saisissez le code d’accès que le centre vous a remis.</p><p style="font-size:.72rem;line-height:1.45;color:#56685F;margin:6px 0 0">Suivi de votre formation : vos connexions (date, heure, appareil, adresse IP), votre temps actif, vos résultats et de courts contrôles de présence sont enregistrés pour prouver la réalisation de votre formation (financeurs, Qualiopi). Conservés 3 ans, consultables par la direction du centre uniquement. Détails dans le règlement intérieur.</p><input id="pt-code" maxlength="12" autocomplete="off" aria-label="Code d’accès"><div class="pt-err" id="pt-err"></div><button class="btn btn-j" id="pt-ok" style="width:100%;justify-content:center">Entrer</button><p style="margin:14px 0 0;text-align:center"><a href="#" id="pt-annuler">Retour au site</a></p>'+(ESSAI?'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid var(--bleu-fond,#F3F8F5);text-align:center"><b>Mode essai sur ce PC</b><br>Créez un accès dans le pilote, ou<br><a href="#" id="pt-demo">entrez avec un élève d\u2019essai</a></p>':'')+'</div>';
+ov.innerHTML='<div class="pt-box"><h2>Espace élève</h2><p>Saisissez le code d’accès que le centre vous a remis.</p><p style="font-size:.72rem;line-height:1.45;color:#56685F;margin:6px 0 0">Suivi de votre formation : vos connexions (date, heure, appareil, adresse IP), votre temps actif, vos résultats et de courts contrôles de présence sont enregistrés pour prouver la réalisation de votre formation (financeurs, Qualiopi). Conservés 3 ans, consultables par la direction du centre uniquement. Détails dans le règlement intérieur.</p><input id="pt-code" maxlength="12" autocomplete="off" aria-label="Code d’accès"><div class="pt-err" id="pt-err"></div><button class="btn btn-j" id="pt-ok" style="width:100%;justify-content:center">Entrer</button><p style="margin:14px 0 0;text-align:center"><a href="#" id="pt-annuler">Retour au site</a></p>'+(ESSAI&&!APERCU?'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid var(--bleu-fond,#F3F8F5);text-align:center"><b>Mode essai sur ce PC</b><br>Créez un accès dans le pilote, ou<br><a href="#" id="pt-demo">entrez avec un élève d\u2019essai</a></p>':'')+'</div>';
 document.body.appendChild(ov);
 /* cadenas animé au-dessus du titre, points sous le code */
 (function(){var box=ov.querySelector('.pt-box'),h=box.querySelector('h2'),c=document.createElement('div');c.className='pt-cadenas';c.setAttribute('aria-hidden','true');
@@ -2988,7 +2992,7 @@ function connecter(){
   $('pt-ok').disabled=true;$('pt-err').textContent='';ov.classList.add('pt-attente');
   ses={code:code,eleve:null};
   api('connexion').then(function(j){garder(j.eleve);ov.classList.remove('pt-attente');if(window.SW_CONTENUS_COMPLETS&&window.SW_CONTENUS_COMPLETS('eleve'))return;ptOuvrir(function(){ov.classList.remove('on');$('pt-code').value='';_espace('eleve');entrer();});})
-    .catch(function(e){ses=null;if(/inconnu/.test(e.message))try{localStorage.removeItem('pontlocal_demo');}catch(x){}$('pt-err').textContent=e.message;ptErreur();})
+    .catch(function(e){ses=null;if(/inconnu/.test(e.message))try{localStorage.removeItem('pontlocal_demo');localStorage.removeItem('pontlocal_apercu');}catch(x){}$('pt-err').textContent=e.message;ptErreur();})
     .then(function(){$('pt-ok').disabled=false;ov.classList.remove('pt-attente');});
 }
 $('pt-ok').onclick=connecter;
@@ -2999,7 +3003,26 @@ if($('pt-demo'))$('pt-demo').onclick=function(e){
   (code?Promise.resolve(code):window.PONT_LOCAL(JSON.stringify({action:'eleve_creer',cle:'essai',ecole:ECOLE,prenom:'Léa',nom:'Martin',email:'lea.martin@exemple.fr',formationLibelle:'Élève d\u2019essai'})).then(function(j){localStorage.setItem(k,j.eleve.code);return j.eleve.code;}))
     .then(function(c){$('pt-code').value=c;connecter();});
 };
-ov.addEventListener('click',function(e){if(e.target===ov)ov.classList.remove('on');});
+ov.addEventListener('click',function(e){if(e.target===ov)ov.classList.remove('on');});/* ---------- Aperçu : espace élève d'exemple (« ?apercu=1 ») ---------- */
+function barreApercu(){
+  if($('sw-apercu'))return;
+  var st=document.createElement('style');st.textContent='#sw-apercu{position:fixed;left:10px;right:10px;bottom:10px;z-index:9990;max-width:560px;margin:0 auto;background:#17265C;color:#fff;border-radius:16px;box-shadow:0 14px 40px rgba(23,38,92,.35);padding:14px 16px;font:400 14.5px/1.45 Nunito,Arial,sans-serif}#sw-apercu b{display:block;font-size:15.5px;color:#FFD04D;margin-bottom:2px}#sw-apercu .ap-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#sw-apercu button{min-height:40px;padding:6px 14px;border-radius:99px;font:inherit;font-weight:800;cursor:pointer}#sw-apercu .ap-ok{border:0;background:#FFD04D;color:#17265C}#sw-apercu .ap-q{border:1.5px solid rgba(255,255,255,.6);background:transparent;color:#fff}#sw-apercu.petit{left:10px;right:auto;bottom:84px;padding:0;background:none;box-shadow:none}#sw-apercu.petit .ap-t,#sw-apercu.petit .ap-a{display:none}#sw-apercu .ap-p{display:none}#sw-apercu.petit .ap-p{display:inline-block;border:0;background:#17265C;color:#FFD04D;box-shadow:0 8px 22px rgba(23,38,92,.35)}@media print{#sw-apercu{display:none}}';
+  document.head.appendChild(st);
+  var b=document.createElement('div');b.id='sw-apercu';b.setAttribute('role','status');
+  b.innerHTML='<div class="ap-t"><b>Aperçu de votre futur espace élève</b>Vous visitez l’espace de Léa, une élève d’exemple. Ce n’est pas la version finale : la vôtre contiendra vos propres cours, votre planning et vos documents. Rien n’est envoyé à l’école depuis cet aperçu.</div><div class="ap-a"><button type="button" class="ap-ok">J’ai compris, je visite</button><button type="button" class="ap-q">Quitter l’aperçu</button></div><button type="button" class="ap-p" aria-label="Revoir le message de l’aperçu">Aperçu</button>';
+  document.body.appendChild(b);
+  b.querySelector('.ap-ok').onclick=function(){b.classList.add('petit');};
+  b.querySelector('.ap-p').onclick=function(){b.classList.remove('petit');};
+  b.querySelector('.ap-q').onclick=function(){try{localStorage.removeItem(CLE);sessionStorage.removeItem('sw-ouvrir');}catch(e){}location.href=location.pathname;};
+}
+function entrerApercu(){
+  barreApercu();
+  if(ses&&ses.eleve){window.espace('eleve');return;}
+  var k='pontlocal_apercu',code=null;try{code=localStorage.getItem(k);}catch(e){}
+  (code?Promise.resolve(code):window.PONT_LOCAL(JSON.stringify({action:'eleve_creer',cle:'essai',ecole:ECOLE,prenom:'Léa',nom:'Martin',email:'lea.martin@exemple.fr',formations:['cap_aepe'],formationLibelle:'CAP Accompagnant éducatif petite enfance'})).then(function(j){if(!j||!j.ok||!j.eleve)throw new Error('apercu');try{localStorage.setItem(k,j.eleve.code);}catch(e){}return j.eleve.code;}))
+    .then(function(c){$('pt-code').value=c;connecter();},function(){info('L’aperçu ne peut pas s’ouvrir sur cet appareil. Vous pouvez visiter le site de l’école.',true);});
+}
+
 
 var _espace=window.espace;
 window.espace=function(id){
@@ -3233,7 +3256,8 @@ function demarrer(){
   var ancre=function(){if(location.hash!=='#espace-eleve')return;try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.espace('eleve');};
   setTimeout(ancre,0);window.addEventListener('hashchange',ancre);
   var rouvrir='';try{rouvrir=sessionStorage.getItem('sw-ouvrir')||'';sessionStorage.removeItem('sw-ouvrir');}catch(e){}
-  if(rouvrir)setTimeout(function(){window.espace(rouvrir);},0);
+  if(APERCU)barreApercu();
+  if(rouvrir)setTimeout(function(){window.espace(rouvrir);},0);else if(APERCU)setTimeout(entrerApercu,0);
 }
 window.SW_PONT={api:api,h:h,dt:dt,info:info,ECOLE:ECOLE,ESSAI:ESSAI,pied:pied,garder:function(e){garder(e);},eleve:function(){return ses&&ses.eleve;}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',demarrer);else demarrer();
