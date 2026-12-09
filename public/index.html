@@ -2979,7 +2979,7 @@ box.insertBefore(c,h);var inp=$('pt-code'),pts=document.createElement('div');pts
 function points(){var n=inp.value.replace(/[\s-]/g,'').length,t=Math.max(6,Math.min(12,n+(n>=6?1:0))),x='';for(var k=0;k<t;k++)x+='<i'+(k<n?' class="on"':'')+'></i>';pts.innerHTML=x;}
 inp.addEventListener('input',function(){c.classList.remove('pt-tic');void c.offsetWidth;c.classList.add('pt-tic');points();});
 inp.addEventListener('focus',function(){ov.classList.add('pt-saisie');});inp.addEventListener('blur',function(){ov.classList.remove('pt-saisie');});points();
-new MutationObserver(function(){if(ov.classList.contains('on')){if(!ov._vu)ov._vu=setTimeout(function(){ov.classList.add('pt-vu');},700);}else{clearTimeout(ov._vu);ov._vu=0;ov.classList.remove('pt-vu','pt-ouvert','pt-erreur','pt-attente');points();}}).observe(ov,{attributes:true,attributeFilter:['class']});
+new MutationObserver(function(){if(ov.classList.contains('on')){if(!ov._vu)ov._vu=setTimeout(function(){ov.classList.add('pt-vu');},700);}else{clearTimeout(ov._vu);ov._vu=0;/* ne retirer que s'il y a quelque chose à retirer : sinon chaque retrait relance cet observateur, sans fin, et la page se fige (corrigé le 09/12/2026) */if(/(^|\s)pt-(vu|ouvert|erreur|attente)(\s|$)/.test(ov.className)){ov.classList.remove('pt-vu','pt-ouvert','pt-erreur','pt-attente');points();}}}).observe(ov,{attributes:true,attributeFilter:['class']});
 })();
 function ptErreur(){ov.classList.remove('pt-erreur');void ov.offsetWidth;ov.classList.add('pt-erreur');setTimeout(function(){ov.classList.remove('pt-erreur');},1400);}
 function ptOuvrir(suite){if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return suite();ov.classList.add('pt-ouvert');setTimeout(suite,1000);}
