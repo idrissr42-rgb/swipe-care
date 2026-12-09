@@ -241,3 +241,17 @@ for (const m of METIERS) {
   ecrire("404.html", `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page introuvable · Care</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.ico">${CSS_PAGE_BASE}</head><body>${HEADER("")}<section class="hero"><div class="w"><small>Erreur 404</small><h1>Cette page n’existe pas ou plus</h1><p>Elle a peut-être été déplacée. Retrouvez toutes les formations de Care, ou trouvez la vôtre en une minute.</p><a class="btn btn-j" href="/formations/">Toutes les formations</a><a class="btn btn-b" href="/">Accueil de Sell</a></div></section>${FOOTER}`);
   console.log(`${IDS.length} pages formation, ${METIERS.length} pages métier, ${urls.length} adresses dans le plan du site`);
 }
+
+// couche « verre » : reposée après chaque génération sur la page principale et les pages secondaires
+// (outils/verre du dépôt de Cook, le modèle des autres écoles ; sans effet si le script est absent)
+{
+  const { execFileSync } = await import("node:child_process");
+  const { existsSync, readdirSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const racine = fileURLToPath(new URL("../../", import.meta.url));
+  const poser = existsSync(racine + "outils/verre/poser.py") ? racine + "outils/verre/poser.py" : "/home/claude/swipe-cook/outils/verre/poser.py";
+  if (existsSync(poser)) {
+    const pages = ["formations", "metiers", "guides"].flatMap((d) => (existsSync(racine + "public/" + d) ? readdirSync(racine + "public/" + d).filter((f) => f.endsWith(".html")).map((f) => racine + "public/" + d + "/" + f) : []));
+    execFileSync("python3", [poser, racine + "public/index.html", ...pages], { stdio: "inherit" });
+  }
+}
