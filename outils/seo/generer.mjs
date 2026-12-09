@@ -134,7 +134,7 @@ function pageFormation(id) {
   const chemin = [["Accueil", SITE + "/"], ...(m ? [[m.nom, `${SITE}/metiers/${m.s}.html`]] : [["Toutes les formations", SITE + "/formations/"]]), [f.titre, url]];
   let corps = f.html
     .replace(/<div class="fi-bar">[\s\S]*?<\/div>(?=<div class="fi-hero">)/, "")
-    .replace(/<div class="fi-c fi-prix">[\s\S]*?<\/button><\/div>/, "")
+    .replace(p ? /<div class="fi-c fi-prix">[\s\S]*?<\/button><\/div>/ : /$^/, "") // avec un prix, il est déjà dans la carte Tarif ; sans prix (tarifs sur demande), la carte « Durée et tarif » reste
     .replace(/<button([^>]*?)data-act="inscrire"([^>]*)>([\s\S]*?)<\/button>/g, `<a$1href="/#inscrire-${id}"$2>$3</a>`)
     .replace(/<button([^>]*?)data-act="prog"([^>]*)>([\s\S]*?)<\/button>/g, `<a$1href="#fi-prog"$2>$3</a>`)
     .replace(/<button data-act="voir" data-id="(\w+)">([\s\S]*?)<\/button>/g, (_, x, t) => `<a href="/formations/${slug(x)}.html">${t}</a>`)

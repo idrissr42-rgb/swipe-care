@@ -152,8 +152,9 @@ def main(src, dst):
     p.bloc('var ACC={', '};', 'var ACC={' + acc + '};', 'accroches')
     pub = ','.join('%d:%s' % (l['n'], json.dumps(l['public'], ensure_ascii=False)) for l in C['lignes'])
     p.bloc('var PUBLIC={', '};', 'var PUBLIC={' + pub + '};', 'publics')
+    # tarifs sur demande (09/12/2026) : la grille de outils/modele/tarifs.json reste celle du pilote, elle n'est plus publiée
     p.re(r'/\* Tarifs par stagiaire[^\n]*\*/\nvar TARIF=\{[^}]*\},PARCOURS_CAP=\{[^\n]*?\};',
-         '/* Tarifs par stagiaire (euros, grille de Care : outils/modele/tarifs.json, la même que le pilote) */\nvar TARIF=' + json.dumps(json.loads(lire('tarifs.json')), separators=(',', ':')) + ',PARCOURS_CAP={"ids":[],"prix":0,"titre":""};', 'tarifs')
+         '/* Tarifs par stagiaire (euros, grille de Care : outils/modele/tarifs.json, la même que le pilote) */\nvar TARIF=' + '{}' + ',PARCOURS_CAP={"ids":[],"prix":0,"titre":""};', 'tarifs')
     p.un("esc(PUBLIC[li.n]||'Professionnels de la restauration et personnes en reconversion.')", "esc(PUBLIC[li.n]||'Professionnels de l’aide à la personne, proches aidants et personnes en reconversion.')", 'public par défaut')
     p.un('Aucun diplôme n’est exigé pour suivre la formation ; les conditions d’accès aux examens officiels, s’il y en a, vous sont précisées à l’entretien.',
          'Aucun diplôme n’est exigé pour suivre la formation.', 'prérequis')
