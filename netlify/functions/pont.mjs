@@ -336,7 +336,7 @@ function tempsFait(e, mod, n) {
   return t >= prevu;
 }
 /* E-learning : un émargement par leçon terminée, demandé sur le coup (date du jour, heure de signature fixée par le serveur).
-   Durée = heures de la formation / nombre de leçons. Identifiant l-<module>-<n> : jamais deux fois la même leçon. */
+   Durée = celle de la leçon (DUREES_LECONS), la même que le temps exigé (direction, 23/12/2026). Identifiant l-<module>-<n> : jamais deux fois la même leçon. */
 function emargementsLecons(e, avant, progression, mode = "auto") {
   // mode (réglage de la direction, pilote) : auto = demandé à l'élève tout de suite ; rappel = gardé pour l'équipe, qui l'envoie ; off = rien
   if (e.emargementLecon === false || mode === "off") return;
@@ -349,7 +349,8 @@ function emargementsLecons(e, avant, progression, mode = "auto") {
     for (const n of m.finies || []) {
       const id = ("l-" + mod.replace(/[^A-Za-z0-9_-]/g, "") + "-" + n).slice(0, 100);
       if (ids.has(id) || !m.vues.includes(n) || !rendues.some((k) => k.startsWith(n + ".")) || !tempsFait(e, mod, n)) continue;
-      const min = m.heures && m.lecons ? Math.round((m.heures / m.lecons) * 60) : 0;
+      const prevu = Object.hasOwn(DUREES_LECONS, mod) ? Number(DUREES_LECONS[mod][n]) || 0 : 0;
+      const min = prevu || (m.heures && m.lecons ? Math.round((m.heures / m.lecons) * 60) : 0); // durée réelle de la leçon ; la moyenne seulement si elle n'est pas connue
       nouveaux.push({ id, date: jourParis(), session: `${m.titre || mod} — leçon ${n + 1}${m.lecons ? " sur " + m.lecons : ""}`.slice(0, 160), duree: min ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : "", statut: mode === "rappel" ? "propose" : "attente", creeLe: maintenant(), type: "lecon", module: mod });
       ids.add(id);
     }
