@@ -8,7 +8,9 @@
      avec sa date et son empreinte dans le journal scellé (activite_rendre) ;
    - le corrigé ne s'ouvre qu'une fois la réponse rendue, puis l'élève se situe
      (juste, en partie, à reprendre) ;
-   - une leçon n'est terminée que lorsque toutes ses activités sont rendues :
+   - une leçon n'est terminée que lorsque toutes ses activités sont rendues ET que
+     son temps prévu est fait (séquences de 15 minutes, temps actif mesuré par le
+     serveur, règle de la direction du 23/12/2026) ; une leçon déjà émargée reste acquise :
      la leçon suivante, le quiz et l'examen blanc s'ouvrent ensuite.
    Rien n'est inventé ici : énoncés, durées et corrigés sont ceux des leçons.
    Sans élève connecté (démonstration publique), les leçons restent en lecture.
@@ -39,9 +41,18 @@
   }
   function rendues(id) { var el = eleve(); return (el && el.acts && el.acts[id]) || {}; }
   function reste(id, i) { var p = plan(id)[i], r = rendues(id); return p ? p.cles.filter(function (k) { return !r[i + '.' + k]; }) : []; }
-  function premiereOuverte(id) { var p = plan(id); for (var i = 0; i < p.length; i++) if (reste(id, i).length) return i; return -1; }
-  /* Leçons vues dont toutes les activités sont rendues (sert au pourcentage d'avancement). */
-  function terminees(id, vues) { if (!eleve()) return vues.size; var n = 0; vues.forEach(function (i) { if (!reste(id, i).length) n++; }); return n; }
+  /* Minutes encore à faire sur une leçon : 0 si le temps prévu est fait, si la leçon est déjà émargée ou sans durée connue. */
+  function manque(id, i) {
+    var el = eleve(), prevu = Number(((W.SW_DUREES || {})[id] || [])[i]) || 0; if (!el || !prevu || W.SW_PONT.ESSAI) return 0;   /* aperçu public : pas de compteur */
+    var em = ('l-' + String(id).replace(/[^A-Za-z0-9_-]/g, '') + '-' + i).slice(0, 100);
+    if ((el.emargements || []).some(function (x) { return x.id === em; })) return 0;
+    var t = el.tempsLecons && el.tempsLecons[id] ? Number(el.tempsLecons[id][i]) || 0 : 0;
+    return Math.max(0, Math.ceil(prevu - t));
+  }
+  function aFaire(id, i) { return reste(id, i).length > 0 || manque(id, i) > 0; }
+  function premiereOuverte(id) { var p = plan(id); for (var i = 0; i < p.length; i++) if (aFaire(id, i)) return i; return -1; }
+  /* Leçons vues, activités rendues et temps fait (sert au pourcentage d'avancement). */
+  function terminees(id, vues) { if (!eleve()) return vues.size; var n = 0; vues.forEach(function (i) { if (!aFaire(id, i)) n++; }); return n; }
   function finies(id, vues) { var l = []; if (!eleve()) return l; vues.forEach(function (i) { var p = plan(id)[i]; if (p && p.cles.length && !reste(id, i).length) l.push(i); }); return l; }
   function bilanModule(id) { var p = plan(id), r = rendues(id), t = 0, f = 0, min = 0; p.forEach(function (x, i) { t += x.cles.length; min += x.min; x.cles.forEach(function (k) { if (r[i + '.' + k]) f++; }); }); return { total: t, faites: f, min: min }; }
 
@@ -94,6 +105,15 @@
     }
   }
 
+  /* --- Bandeau en tête de leçon : activités rendues et temps restant (remis à jour chaque minute) --- */
+  function bandeau(b, id, i, p) {
+    var r = reste(id, i), fait = p.cles.length - r.length, m = manque(id, i);
+    b.className = 'act-bandeau' + (r.length || m ? '' : ' fini');
+    b.innerHTML = '<b>Activités de cette leçon : ' + fait + ' sur ' + p.cles.length + ' rendue' + (fait > 1 ? 's' : '') + '</b>' + (p.min ? ' · environ ' + duree(p.min) + ' de travail prévu' : '') +
+      (m ? '<br><b>Temps restant sur cette leçon : ' + duree(m) + '</b>' : '') +
+      '<br><span>' + (r.length ? 'Chaque activité se fait par écrit, ici même. La leçon suivante s’ouvre quand elles sont toutes rendues' + (m ? ' et que le temps prévu est fait.' : '.') : m ? 'Vos activités sont rendues. Relisez la leçon et vos corrigés : la présence se signe et la leçon suivante s’ouvre quand le temps prévu est fait.' : 'Leçon terminée : vous pouvez passer à la suite.') + '</span>';
+  }
+
   /* --- Habille la leçon affichée --- */
   function habiller() {
     var id = mod(), zone = D.getElementById('lc-contenu'); if (!id || !zone || !eleve() || typeof etat === 'undefined' || !etat[id]) return;
@@ -107,14 +127,13 @@
       var t = n.querySelector('.sw-act-t b'), min = Number(n.getAttribute('data-min')) || 0;
       bloc(n, id, i, String(k), n.classList.contains('sw-travail') ? 'travail' : 'exo', min, t ? t.textContent : 'Activité ' + (k + 1), cor);
     });
-    var r = reste(id, i), fait = p.cles.length - r.length, b = D.createElement('div'); b.className = 'act-bandeau' + (r.length ? '' : ' fini');
-    b.innerHTML = '<b>Activités de cette leçon : ' + fait + ' sur ' + p.cles.length + ' rendue' + (fait > 1 ? 's' : '') + '</b>' + (p.min ? ' · environ ' + duree(p.min) + ' de travail prévu' : '') +
-      '<br><span>' + (r.length ? 'Chaque activité se fait par écrit, ici même. La leçon suivante s’ouvre quand elles sont toutes rendues.' : 'Leçon terminée : vous pouvez passer à la suite.') + '</span>';
+    var b = D.createElement('div'); b.id = 'act-bandeau'; bandeau(b, id, i, p);
     var h3 = zone.querySelector('h3'); if (h3) h3.parentNode.insertBefore(b, h3.nextSibling); else zone.insertBefore(b, zone.firstChild);
     var nx = D.getElementById('lc-next');
     if (nx) { var suite = nx.onclick; nx.onclick = function (ev) {
-      var manque = reste(mod(), etat[mod()].lecon);
-      if (manque.length) { dire('Il reste ' + manque.length + ' activité' + (manque.length > 1 ? 's' : '') + ' à rendre dans cette leçon.'); var cible = zone.querySelector('.act-zone[data-afaire]'); if (cible) cible.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      var rest = reste(mod(), etat[mod()].lecon), min = manque(mod(), etat[mod()].lecon);
+      if (rest.length) { dire('Il reste ' + rest.length + ' activité' + (rest.length > 1 ? 's' : '') + ' à rendre dans cette leçon.'); var cible = zone.querySelector('.act-zone[data-afaire]'); if (cible) cible.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      if (min) { dire('Il reste ' + duree(min) + ' à travailler sur cette leçon avant de passer à la suite.'); return; }
       if (suite) suite.call(nx, ev); }; }
   }
 
@@ -131,17 +150,18 @@
     var lecon0 = W.afficherLecon, onglet0 = W.onglet;
     W.afficherLecon = function () {
       var id = mod();
-      if (id && eleve() && typeof etat !== 'undefined' && etat[id]) { var p = premiereOuverte(id); if (p >= 0 && etat[id].lecon > p) { etat[id].lecon = p; dire('Terminez d’abord les activités de la leçon ' + (p + 1) + '.'); } }
+      if (id && eleve() && typeof etat !== 'undefined' && etat[id]) { var p = premiereOuverte(id); if (p >= 0 && etat[id].lecon > p) { etat[id].lecon = p; dire('Terminez d’abord la leçon ' + (p + 1) + ' : ' + (reste(id, p).length ? 'ses activités.' : 'il reste ' + duree(manque(id, p)) + ' de travail prévu.')); } }
       var r = lecon0.apply(this, arguments);
       try { habiller(); } catch (x) { if (W.console) console.error(x); }
       return r;
     };
     if (typeof onglet0 === 'function') W.onglet = function (t) {
       var id = mod();
-      if ((t === 'quiz' || t === 'examen') && id && eleve()) { var p = premiereOuverte(id); if (p >= 0) { var b = bilanModule(id); dire((t === 'quiz' ? 'Le quiz' : 'L’examen blanc') + ' s’ouvre quand les activités des leçons sont rendues (' + b.faites + ' sur ' + b.total + ').'); etat[id].lecon = p; return onglet0.call(this, 'lecons'); } }
+      if ((t === 'quiz' || t === 'examen') && id && eleve()) { var p = premiereOuverte(id); if (p >= 0) { var b = bilanModule(id); dire((t === 'quiz' ? 'Le quiz' : 'L’examen blanc') + ' s’ouvre quand les activités des leçons sont rendues (' + b.faites + ' sur ' + b.total + ')' + (manque(id, p) ? ' et leur temps fait : il reste ' + duree(manque(id, p)) + ' sur la leçon ' + (p + 1) : '') + '.'); etat[id].lecon = p; return onglet0.call(this, 'lecons'); } }
       return onglet0.apply(this, arguments);
     };
-    W.SW_ACT = { plan: plan, reste: reste, terminees: terminees, finies: finies, bilan: bilanModule };
+    setInterval(function () { var b = D.getElementById('act-bandeau'), id = mod(); if (b && b.offsetParent !== null && !D.hidden && id && etat[id] && plan(id)[etat[id].lecon]) bandeau(b, id, etat[id].lecon, plan(id)[etat[id].lecon]); }, 30000);
+    W.SW_ACT = { plan: plan, reste: reste, manque: manque, terminees: terminees, finies: finies, bilan: bilanModule };
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', installer); else installer();
 })();

@@ -49,6 +49,15 @@ const txt = (v, max = 300) => String(v == null ? "" : v).trim().slice(0, max);
 const maintenant = () => new Date().toISOString();
 /** Empreinte SHA-256 (hexadécimal) du document tel qu'il est montré à l'élève : titre + contenu. */
 const empreinteDoc = (titre, html) => createHash("sha256").update(String(titre) + "\n" + String(html)).digest("hex");
+// Signature enregistrée (feuilles de présence seulement) : l'élève la dessine une fois, puis appuie lui-même sur « Je signe » à chaque présence.
+const MENTION_MODELE = "J'enregistre ma signature. Elle sera apposée sur mes feuilles de présence uniquement quand j'appuie moi-même sur « Je signe ». Je sais que la date et l'heure, mon appareil et mon adresse IP sont conservés comme preuve.";
+/** Initiales « Z. I. » (prénom composé : « J.-P. »), calculées par le serveur à partir de la fiche. */
+function initialesDe(prenom, nom) {
+  const pr = String(prenom || "").trim().split(/[\s]+/)[0] || "";
+  const ip = pr.split("-").filter(Boolean).map((x) => x.charAt(0).toUpperCase() + ".").join("-");
+  const n = String(nom || "").trim().charAt(0).toUpperCase();
+  return [ip, n ? n + "." : ""].filter(Boolean).join(" ");
+}
 const MENTION_SIGNATURE = "Je reconnais avoir lu ce document en entier et je le signe électroniquement. Je sais que ma signature, la date et l'heure, mon adresse IP et l'empreinte du document sont conservées comme preuve.";
 const estObjet = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -171,7 +180,9 @@ function vueEleve(e) {
   return {
     id: e.id, prenom: e.prenom, nom: e.nom, ecole: e.ecole, formations: e.formations || [], formationLibelle: e.formationLibelle || "",
     demarches: DEMARCHES.map(([k, l]) => ({ cle: k, libelle: l, valide: !!(e.demarches || {})[k] })),
-    progression: e.progression || {}, tempsMin: e.tempsMin || 0,
+    progression: e.progression || {}, tempsMin: e.tempsMin || 0, tempsModules: e.tempsModules || {}, tempsLecons: e.tempsLecons || {},
+    initiales: initialesDe(e.prenom, e.nom),
+    signatureModele: estObjet(e.signatureModele) ? { image: e.signatureModele.image, initiales: e.signatureModele.initiales, enregistreLe: e.signatureModele.enregistreLe } : null,
     emargements: (e.emargements || []).filter((x) => x.statut !== "propose").map(({ signature, ...r }) => r),
     messages: e.messages || [],
     assistant: (e.assistant || []).slice(-ASSISTANT.montrer),
@@ -236,7 +247,7 @@ function resume(e) {
  * 5 min ; sinon une nouvelle session commence. Deux onglets ouverts ne
  * comptent donc pas double, et un navigateur ne peut rien déclarer.
  */
-function signalPresence(e, t, ctx = null, actif = true, module = "", lignes = null) {
+function signalPresence(e, t, ctx = null, actif = true, module = "", lignes = null, lecon = null) {
   // onglet ouvert sans geste de l'élève depuis 2 minutes : rien n'est compté (temps actif réel)
   if (actif === false) return;
   const journal = (Array.isArray(e.journalConnexions) ? e.journalConnexions : []).filter((s) => estObjet(s) && s.fin);
@@ -254,6 +265,13 @@ function signalPresence(e, t, ctx = null, actif = true, module = "", lignes = nu
       der.actifMin = arrondi((Number(der.actifMin) || 0) + ajout);
       const mod = txt(module, 60);
       if (mod) { if (!estObjet(e.tempsModules)) e.tempsModules = {}; e.tempsModules[mod] = arrondi((Number(e.tempsModules[mod]) || 0) + ajout); }
+      // temps actif par leçon (la leçon affichée à l'écran au moment du signal) : sert au suivi des séquences de 15 minutes
+      const lc = Number(lecon);
+      if (mod && lecon !== null && lecon !== undefined && lecon !== "" && Number.isInteger(lc) && lc >= 0 && lc < 200) {
+        if (!estObjet(e.tempsLecons)) e.tempsLecons = {};
+        if (!estObjet(e.tempsLecons[mod])) e.tempsLecons[mod] = {};
+        e.tempsLecons[mod][lc] = arrondi((Number(e.tempsLecons[mod][lc]) || 0) + ajout);
+      }
     }
     if (ecart > 0) der.fin = iso; // un essai rejoué en retard ne recule jamais la fin
     if (ctx && ctx.app) { der.apps = Array.isArray(der.apps) ? der.apps : (der.app ? [der.app] : []); if (!der.apps.includes(ctx.app)) der.apps = [...der.apps, ctx.app].slice(0, 6); }
@@ -308,6 +326,15 @@ function lireProgression(brut) {
   return p;
 }
 
+/* Durée prévue de chaque leçon, en minutes : la même que js/sequences-durees.js (champ « min » des cours du pilote).
+   Règle de la direction (23/12/2026) : une leçon n'est émargée qu'une fois son temps de travail réellement fait,
+   mesuré par le serveur (tempsLecons). Les leçons déjà émargées ne sont pas remises en cause. */
+const DUREES_LECONS = {"aide_medicaments":[135,75,120,75,135,75,120,75,75,120,120,75,75,135,75,120,75,120,75,135,75,390],"alimentation_enfant":[135,75,135,75,135,75,135,75,75,135,75,75,135,75,120,75,120,75,120,75,75,135,390],"alzheimer":[75,135,120,75,75,135,75,135,120,75,75,135,75,75,135,120,120,75,75,120,75,390],"bac_assp":[135,120,135,150,150,150,240,135,150,135,135,135,2010,135,120,1890,1425,1500],"bientraitance":[150,90,135,75,135,75,120,75,135,75,120,75,75,135,120,75,135,90,75,75,165,435],"bts_esf":[165,75,165,135,165,165,165,165,165,150,540,150,150,180,1665,1365,1395,1665],"bts_sp3s":[135,165,165,180,195,150,210,195,225,165,225,195,240,180,2205,2520,690,690],"cap_aagga":[360,330,330,360,330,360,360,360,420,330,360,360,360,360,960,960,960,960],"cap_aepe":[315,285,285,315,330,360,330,300,300,285,825,300,300,885,285,1230,435,1275],"cap_domaine_general":[55,80,55,80,45,45,30,70,80,70,80,70,30,70,70,30,130,100,95],"communication_epuisement":[150,75,120,135,75,135,75,135,75,75,135,75,135,75,120,135,75,120,75,120,135,390],"creer_sap":[150,150,75,75,135,150,75,165,75,105,90,150,135,135,135,75,90,135,120,75,75,390],"developpement_enfant":[105,105,135,105,105,105,135,105,75,150,75,75,75,75,150,135,75,75,135,75,135,390],"entretien_domicile":[135,75,135,75,135,75,120,75,75,75,120,75,75,135,75,135,75,135,75,75,120,135,390],"fin_de_vie":[135,75,120,75,135,135,75,135,75,150,75,120,75,75,135,75,75,120,135,120,90,390],"garde_domicile":[75,120,120,120,120,120,75,120,120,75,120,120,75,75,120,120,75,75,75,120,75,75,135,390],"gestes_postures":[150,135,75,150,150,105,135,105,135,75,135,75,75,75,135,75,75,135,75,135,135,405],"handicap_domicile":[75,75,120,135,75,135,120,135,75,120,75,120,75,75,135,120,75,75,135,75,120,105,390],"handicap_enfant":[135,135,75,135,120,75,75,135,75,135,75,120,135,120,135,120,75,75,75,75,120,135,390],"hygiene_infections":[150,75,120,135,75,135,75,135,75,75,135,150,75,135,75,135,90,135,75,75,150,390],"montessori_agee":[75,75,120,120,150,75,135,135,75,120,75,135,75,135,75,135,75,135,75,135,165,75,390],"montessori_enfant":[120,75,135,135,135,75,120,75,135,75,120,75,135,75,120,75,75,120,75,75,135,120,390],"nutrition_agee":[135,75,135,75,120,75,120,75,75,135,75,75,135,75,120,75,75,135,75,120,75,135,420],"prevention_chutes":[90,135,135,75,75,150,75,75,135,75,75,135,75,75,75,135,75,75,135,150,75,420],"proches_aidants":[135,75,135,75,135,75,75,135,75,135,75,135,75,135,75,120,75,135,75,75,150,390],"protection_enfance":[120,75,75,105,135,120,75,75,120,105,75,120,120,90,120,75,135,120,120,105,135,390],"sante_mentale":[120,75,75,135,150,75,135,75,135,75,135,75,75,135,75,150,75,135,75,120,90,420],"securite_enfant":[150,75,150,75,75,135,75,135,75,135,75,135,75,135,75,135,75,75,135,75,120,390],"selection_ifas_ifap":[150,75,135,75,135,75,75,105,165,120,90,120,105,105,75,75,75,75,75,75,105,420],"toilette":[135,75,135,135,75,75,120,75,75,120,135,75,75,135,75,120,120,135,75,75,135,390],"tp_advf":[285,315,330,315,330,300,315,315,315,330,315,315,315,870,615,735,495,1350],"tp_asms":[330,300,300,330,330,330,360,330,330,330,360,360,345,420,390,1185,1185,615],"tp_rpms":[195,165,180,195,270,180,270,285,180,195,180,195,195,255,255,1965,1890,1575],"travailler_ehpad":[135,75,135,150,75,75,135,75,135,75,75,75,135,75,120,75,135,75,75,75,75,135,390],"troubles_comportement":[90,75,135,75,135,75,75,75,75,135,135,75,120,75,120,75,135,135,75,120,75,120,390],"urgence_alerte":[135,75,135,150,75,135,135,75,75,75,135,75,135,75,75,135,150,75,75,105,90,390],"vae_deaes":[195,210,180,210,195,180,165,165,165,165,150,165,150,150,1260,1245,1005,1020],"vae_deap":[195,180,180,165,195,195,180,180,180,210,180,195,180,195,165,1575,1275,1425],"vae_deas":[135,180,135,165,135,300,270,240,300,270,225,270,180,225,180,1185,1305,1455]};
+function tempsFait(e, mod, n) {
+  const prevu = Object.hasOwn(DUREES_LECONS, mod) ? Number(DUREES_LECONS[mod][n]) || 0 : 0;
+  const t = estObjet(e.tempsLecons) && estObjet(e.tempsLecons[mod]) ? Number(e.tempsLecons[mod][n]) || 0 : 0;
+  return t >= prevu;
+}
 /* E-learning : un émargement par leçon terminée, demandé sur le coup (date du jour, heure de signature fixée par le serveur).
    Durée = heures de la formation / nombre de leçons. Identifiant l-<module>-<n> : jamais deux fois la même leçon. */
 function emargementsLecons(e, avant, progression, mode = "auto") {
@@ -321,7 +348,7 @@ function emargementsLecons(e, avant, progression, mode = "auto") {
     const rendues = estObjet(e.acts) && estObjet(e.acts[mod]) ? Object.keys(e.acts[mod]) : [];
     for (const n of m.finies || []) {
       const id = ("l-" + mod.replace(/[^A-Za-z0-9_-]/g, "") + "-" + n).slice(0, 100);
-      if (ids.has(id) || !m.vues.includes(n) || !rendues.some((k) => k.startsWith(n + "."))) continue;
+      if (ids.has(id) || !m.vues.includes(n) || !rendues.some((k) => k.startsWith(n + ".")) || !tempsFait(e, mod, n)) continue;
       const min = m.heures && m.lecons ? Math.round((m.heures / m.lecons) * 60) : 0;
       nouveaux.push({ id, date: jourParis(), session: `${m.titre || mod} — leçon ${n + 1}${m.lecons ? " sur " + m.lecons : ""}`.slice(0, 160), duree: min ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : "", statut: mode === "rappel" ? "propose" : "attente", creeLe: maintenant(), type: "lecon", module: mod });
       ids.add(id);
@@ -525,7 +552,7 @@ function originesAutorisees(req) {
 // Traitement
 // ---------------------------------------------------------------------------
 
-const ACTIONS_ELEVE = ["connexion", "sync", "progression", "signer", "message", "document_lire", "document_signer", "messages_lus", "preferences", "presence_repondre", "assistant", "classe_rejoindre", "activite_rendre"];
+const ACTIONS_ELEVE = ["connexion", "sync", "progression", "signer", "message", "document_lire", "document_signer", "messages_lus", "preferences", "presence_repondre", "assistant", "classe_rejoindre", "activite_rendre", "signature_enregistrer", "planning"];
 // actions pilote qui portent sur un seul élève (champ « id »)
 const ACTIONS_UN_ELEVE = [
   "eleve", "eleve_maj", "eleve_supprimer", "emargement_demander", "emargement_valider", "emargement_envoyer", "message_centre",
@@ -708,6 +735,20 @@ async function traiter(req, context, rep, erreur) {
     };
     if (!id) return refuser();
 
+    if (action === "planning") {
+      // « Mon planning » : les rendez-vous de formation de l'élève, tenus par le pilote (plannings et rappels), lus avec la clé du pont.
+      const e = await lire("eleve/" + id);
+      if (!e) return refuser();
+      if (e.actif === false) return erreur("Code d'accès inconnu ou désactivé.", 401);
+      const cle = env("PONT_CLE") || "";
+      if (cle.length < CLE_MIN || !e.email) return rep({ ok: true, planning: null });
+      try {
+        const pilote = (env("PILOTE_URL") || "https://pilote.swipelearn.school").replace(/\/$/, "");
+        const r = await fetch(pilote + "/api/planning-eleve", { method: "POST", redirect: "error", signal: AbortSignal.timeout(9000), headers: { "content-type": "application/json" }, body: JSON.stringify({ ecole: e.ecole, cle, email: e.email }) });
+        const j = await r.json().catch(() => null);
+        return rep({ ok: true, planning: j && j.ok === true && estObjet(j.planning) ? j.planning : null });
+      } catch { return rep({ ok: true, planning: null, indisponible: true }); }
+    }
     if (action === "document_lire") {
       const e = await lire("eleve/" + id);
       if (!e) return refuser();
@@ -870,7 +911,7 @@ async function traiter(req, context, rep, erreur) {
       if (e.actif === false) return { erreur: ["Code d'accès inconnu ou désactivé.", 401] };
       if (action === "connexion") lignes.push(sceller(e, "connexion", { os: ctx.os, nav: ctx.nav, ecran: ctx.ecran, pays: ctx.pays }, ctx, t));
       if (action === "connexion" || action === "sync" || action === "progression") {
-        signalPresence(e, t, ctx, actif, d.module, lignes);
+        signalPresence(e, t, ctx, actif, d.module, lignes, d.lecon);
         controlePresence(e, t, niveauPresence, d.enLecon === true, actif, ctx, lignes);
       }
       if (action === "presence_repondre") {
@@ -895,15 +936,29 @@ async function traiter(req, context, rep, erreur) {
         if (estObjet(d.revisions)) e.revisions = { serie: Number(d.revisions.serie) || 0, cartes: Number(d.revisions.cartes) || 0 };
         majTravaux(e);
       }
+      if (action === "signature_enregistrer") {
+        if (d.consentement !== true) return { erreur: ["Cochez la case pour enregistrer votre signature.", 400] };
+        const sig = String(d.signature || "");
+        if (!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(sig) || sig.length > 250000) return { erreur: ["Signature illisible.", 400] };
+        const avant = estObjet(e.signatureModele);
+        const emp = createHash("sha256").update(sig).digest("hex");
+        e.signatureModele = { image: sig, initiales: initialesDe(e.prenom, e.nom), enregistreLe: maintenant(), empreinte: emp, mention: MENTION_MODELE, preuve: { ip: ctx.ip, app: ctx.app, os: ctx.os, nav: ctx.nav } };
+        lignes.push(sceller(e, "signature_enregistree", { empreinte: emp.slice(0, 32), initiales: e.signatureModele.initiales, remplace: avant }, ctx, t));
+      }
       if (action === "signer") {
         const em = (e.emargements || []).find((x) => x.id === txt(d.emargementId, 100));
         if (!em) return { erreur: ["Émargement introuvable.", 404] };
         if (em.statut !== "attente") return { erreur: ["Cet émargement est déjà signé.", 400] };
-        const sig = String(d.signature || "");
+        // « Je signe » : la signature enregistrée par l'élève, apposée parce qu'il a appuyé lui-même, connecté avec son code
+        const modele = d.modele === true && estObjet(e.signatureModele) ? e.signatureModele : null;
+        if (d.modele === true && !modele) return { erreur: ["Enregistrez d'abord votre signature.", 400] };
+        const sig = modele ? String(modele.image || "") : String(d.signature || "");
         if (!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(sig) || sig.length > 250000) return { erreur: ["Signature illisible.", 400] };
         em.signature = sig; em.statut = "signe"; em.signeLe = maintenant(); // horodatage côté serveur
+        em.methode = modele ? "enregistree" : "manuscrite";
+        if (modele) em.initiales = modele.initiales;
         em.preuve = { ip: ctx.ip, app: ctx.app, os: ctx.os, nav: ctx.nav };
-        lignes.push(sceller(e, "emargement", { id: em.id, session: em.session, date: em.date, empreinteSignature: createHash("sha256").update(sig).digest("hex").slice(0, 32) }, ctx, t));
+        lignes.push(sceller(e, "emargement", { id: em.id, session: em.session, date: em.date, methode: em.methode, empreinteSignature: createHash("sha256").update(sig).digest("hex").slice(0, 32) }, ctx, t));
       }
       if (action === "message") {
         e.messages = [...(e.messages || []), { de: "eleve", texte, date: maintenant(), lu: false }].slice(-300);
@@ -1159,7 +1214,7 @@ async function traiter(req, context, rep, erreur) {
     const { lignes, verification } = await lirePreuves(store, id);
     const regl = (await lire("reglages")) || {};
     return rep({ ok: true, eleve: { id: e.id, prenom: e.prenom, nom: e.nom, email: e.email, ecole: e.ecole, formationLibelle: e.formationLibelle || "", creeLe: e.creeLe, tempsMin: e.tempsMin || 0, dossier: e.dossier || {} },
-      sessions: (e.journalConnexions || []).filter(estObjet), tempsModules: e.tempsModules || {}, connexions: e.connexions || {}, presence: e.presence || { ok: 0, manques: 0 },
+      sessions: (e.journalConnexions || []).filter(estObjet), tempsModules: e.tempsModules || {}, tempsLecons: e.tempsLecons || {}, acts: Object.fromEntries(Object.entries(estObjet(e.acts) ? e.acts : {}).filter(([, v]) => estObjet(v)).map(([m, v]) => [m, Object.fromEntries(Object.entries(v).filter(([, x]) => estObjet(x)).map(([k, x]) => [k, { le: x.le, n: x.n }]))])), connexions: e.connexions || {}, presence: e.presence || { ok: 0, manques: 0 },
       progression: e.progression || {}, emargements: (e.emargements || []).map(({ signature, ...m }) => m), messages: (e.messages || []).map((m) => ({ de: m.de, date: m.date, longueur: String(m.texte || "").length })),
       documents: (e.documents || []).map((x) => ({ id: x.id, titre: x.titre, date: x.date, signeLe: x.signeLe || null, empreinte: x.empreinte || null })),
       identite: e.identite || null, tete: e.preuveTete || null, journal: lignes.slice(-3000), verification, postes: regl.postes || [] });

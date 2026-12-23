@@ -2657,6 +2657,12 @@ async function tous(store, prefix) {
   const out = await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })));
   return out.filter(Boolean);
 }
+function initialesDe(prenom, nom) {
+  const pr = String(prenom || "").trim().split(/\s+/)[0] || "";
+  const ip = pr.split("-").filter(Boolean).map((x) => x.charAt(0).toUpperCase() + ".").join("-");
+  const n = String(nom || "").trim().charAt(0).toUpperCase();
+  return [ip, n ? n + "." : ""].filter(Boolean).join(" ");
+}
 // Ce que l'élève a le droit de voir de sa propre fiche
 function vueEleve(e) {
   return {
@@ -2664,6 +2670,8 @@ function vueEleve(e) {
     demarches: DEMARCHES.map(([k, l]) => ({ cle: k, libelle: l, valide: !!(e.demarches || {})[k] })),
     progression: e.progression || {}, tempsMin: e.tempsMin || 0,
     emargements: (e.emargements || []).map(({ signature, ...r }) => r),
+    initiales: initialesDe(e.prenom, e.nom),
+    signatureModele: e.signatureModele ? { image: e.signatureModele.image, initiales: e.signatureModele.initiales, enregistreLe: e.signatureModele.enregistreLe } : null,
     messages: e.messages || [],
     documents: (e.documents || []).map((d) => ({ id: d.id, titre: d.titre, date: d.date })),
     prochaine: e.prochaine || "",
@@ -2717,7 +2725,7 @@ const handler = async (req) => {
   }
 
   // ---------- ÉLÈVE (code d'accès) ----------
-  const ACTIONS_ELEVE = ["connexion", "sync", "progression", "signer", "message", "document_lire", "messages_lus"];
+  const ACTIONS_ELEVE = ["connexion", "sync", "progression", "signer", "message", "document_lire", "messages_lus", "signature_enregistrer"];
   if (ACTIONS_ELEVE.includes(action)) {
     const code = txt(d.code, 20).toUpperCase().replace(/[^A-Z0-9]/g, "");
     const ref = code ? await lire("code/" + code) : null;
@@ -2745,11 +2753,19 @@ const handler = async (req) => {
       if (d.revisions) e.revisions = { serie: Number(d.revisions.serie) || 0, cartes: Number(d.revisions.cartes) || 0 };
       if (Array.isArray(d.catalogue) && d.catalogue.length) await ecrire("catalogue/" + e.ecole, d.catalogue.slice(0, 200).map((m) => ({ id: txt(m.id, 60), titre: txt(m.titre, 160) })));
     }
+    if (action === "signature_enregistrer") {
+      if (d.consentement !== true) return erreur("Cochez la case pour enregistrer votre signature.");
+      const s0 = String(d.signature || "");
+      if (!/^data:image\/png;base64,/.test(s0) || s0.length > 250000) return erreur("Signature illisible.");
+      e.signatureModele = { image: s0, initiales: initialesDe(e.prenom, e.nom), enregistreLe: maintenant() };
+    }
     if (action === "signer") {
       const em = (e.emargements || []).find((x) => x.id === txt(d.emargementId, 40));
       if (!em) return erreur("Émargement introuvable.", 404);
       if (em.statut !== "attente") return erreur("Cet émargement est déjà signé.");
-      const sig = String(d.signature || "");
+      if (d.modele === true && !e.signatureModele) return erreur("Enregistrez d'abord votre signature.");
+      const sig = d.modele === true ? String(e.signatureModele.image || "") : String(d.signature || "");
+      if (d.modele === true) { em.methode = "enregistree"; em.initiales = e.signatureModele.initiales; }
       if (!/^data:image\/png;base64,/.test(sig) || sig.length > 250000) return erreur("Signature illisible.");
       em.signature = sig; em.statut = "signe"; em.signeLe = maintenant(); // horodatage côté serveur
     }
@@ -2917,6 +2933,18 @@ return async function(corps){const r=await handler(new Request('https://essai.lo
 .pt-pref input{width:18px;height:18px;margin-top:2px;flex:0 0 auto}
 .pt-pref small{display:block;color:var(--gris,#56685F);font-size:.8rem;margin-top:2px}
 .pt-auto{display:inline-block;margin-left:6px;font-size:.7rem;font-weight:800;background:#F3F8F5;color:#17413A;border-radius:999px;padding:1px 8px}
+#sg-ov{position:fixed;inset:0;background:rgba(23,38,92,.72);display:flex;align-items:center;justify-content:center;z-index:9500;padding:16px;overflow:auto}
+.sg-box{background:#fff;border-radius:22px;max-width:460px;width:100%;padding:24px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.3);color:var(--encre,#17265C);margin:auto}
+.sg-box h3{margin:0 0 6px;font-size:1.35rem}.sg-box p{margin:0 0 6px;font-size:.92rem;line-height:1.5;color:#33405f}
+.sg-lab{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--bleu,#2E5BE3);margin:14px 0 6px}
+.sg-ini{display:flex;align-items:center;gap:12px;border:1px solid #E3E8F5;border-radius:14px;padding:10px 14px}.sg-ini b{font:700 1.6rem Georgia,"Times New Roman",serif;letter-spacing:.06em}.sg-ini span{font-size:.85rem;color:#5C6B94}
+.sg-padw{position:relative}#sg-pad{display:block;width:100%;height:150px;background:#fff;border:2px dashed #9FB3F0;border-radius:16px;touch-action:none;cursor:crosshair}
+.sg-eff{position:absolute;right:8px;bottom:6px;border:0;background:none;color:#5C6B94;font:inherit;font-size:.8rem;cursor:pointer;padding:6px}
+.sg-ck{display:flex;gap:10px;align-items:flex-start;font-size:.84rem;line-height:1.45;margin:14px 0 12px;cursor:pointer;color:#33405f}.sg-ck input{margin-top:3px;width:18px;height:18px;flex:none}
+.sg-ok,.sg-je{width:100%;justify-content:center;min-height:48px;font-size:1rem}.sg-ok:disabled,.sg-je:disabled{opacity:.5}
+.sg-ann{display:block;margin:8px auto 0;border:0;background:none;color:var(--bleu,#2E5BE3);font:inherit;font-weight:700;font-size:.9rem;cursor:pointer;padding:8px}
+.sg-note{font-size:.76rem!important;color:#5C6B94!important;text-align:center;margin-top:8px!important}
+#sg-carte{max-width:460px}.sg-apercu{background:#F7F8FC;border-radius:14px;padding:10px 14px;margin:4px 0 12px}.sg-apercu img{display:block;max-width:100%;height:64px;object-fit:contain;object-position:left center}
 </style>
 <script>
 (function(){
@@ -2952,6 +2980,8 @@ function appareil(){
   if(/Mobi|Android|iPhone/i.test(ua))os+=' (mobile)';else if(/iPad|Tablet/i.test(ua))os+=' (tablette)';
   return {id:id,os:os,nav:nav,ecran:(screen.width||0)+'x'+(screen.height||0)};
 }
+/* Leçon affichée à l'écran (son rang), ou rien : le serveur compte le temps actif leçon par leçon. */
+function leconAffichee(){try{var c=document.getElementById('lc-contenu');if(c&&c.offsetParent!==null&&typeof modCourant!=='undefined'&&modCourant&&etat[modCourant])return etat[modCourant].lecon;}catch(x){}return undefined;}
 function enLecon(){var c=document.getElementById('lc-contenu');var v=c&&c.closest('.vue,section,[id^="v-"]');return !!(c&&c.offsetParent!==null)||!!(typeof modCourant!=='undefined'&&modCourant&&v&&v.offsetParent!==null);}
 function actifMaintenant(){return !document.hidden&&Date.now()-GESTE<240000;}
 function verifierDefi(e){
@@ -2965,7 +2995,7 @@ function verifierDefi(e){
   o.querySelectorAll('[data-n]').forEach(function(b){b.onclick=function(){o.querySelectorAll('button').forEach(function(z){z.disabled=true;});api('presence_repondre',{defiId:x.id,choix:Number(b.dataset.n)}).then(function(j){garder(j.eleve);o.remove();}).catch(function(){o.remove();});};});
 }
 function api(action,data){
-  var corps=JSON.stringify(Object.assign({action:action,ecole:ECOLE,code:ses?ses.code:undefined,appareil:appareil(),actif:action==='connexion'||actifMaintenant(),module:typeof modCourant!=='undefined'&&modCourant?String(modCourant):'',enLecon:enLecon()},data||{}));
+  var corps=JSON.stringify(Object.assign({action:action,ecole:ECOLE,code:ses?ses.code:undefined,appareil:appareil(),actif:action==='connexion'||actifMaintenant(),module:typeof modCourant!=='undefined'&&modCourant?String(modCourant):'',lecon:leconAffichee(),enLecon:enLecon()},data||{}));
   return (ESSAI?window.PONT_LOCAL(corps):fetch(PONT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:corps}).then(function(r){return r.json();}))
     .then(function(j){return j;},function(){throw new Error('Connexion au centre impossible. Vérifiez votre accès internet et réessayez.');})
     .then(function(j){if(!j.ok)throw new Error(j.erreur||'Erreur.');return j;});
@@ -3072,8 +3102,8 @@ function signalPresence(l){
   var o=$('pp-signer');if(o)o.remove();var x=l[l.length-1];
   o=document.createElement('div');o.id='pp-signer';o.setAttribute('role','dialog');o.setAttribute('aria-label','Présence à signer');
   o.style.cssText='position:fixed;inset:0;background:rgba(20,24,40,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
-  o.innerHTML='<div style="background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px 22px 18px;box-shadow:0 18px 40px rgba(0,0,0,.25)"><h3 style="margin:0 0 8px">Leçon terminée : bravo !</h3><p style="margin:0 0 14px;font-size:.95rem">Signez votre présence pour <b>'+h(x.session)+'</b>'+(x.duree?' ('+h(x.duree)+')':'')+'. C’est ce qui justifie votre formation auprès des financeurs.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-j" id="pp-ok">Signer maintenant</button><button class="mini" id="pp-plus">Plus tard</button></div></div>';
-  document.body.appendChild(o);$('pp-ok').onclick=allerSigner;$('pp-plus').onclick=function(){o.remove();};
+  o.innerHTML='<div style="background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px 22px 18px;box-shadow:0 18px 40px rgba(0,0,0,.25)"><h3 style="margin:0 0 8px">Leçon terminée : bravo !</h3><p style="margin:0 0 14px;font-size:.95rem">Signez votre présence pour <b>'+h(x.session)+'</b>'+(x.duree?' ('+h(x.duree)+')':'')+'. C’est ce qui justifie votre formation auprès des financeurs.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-j" id="pp-ok">'+(ses&&ses.eleve&&ses.eleve.signatureModele?'Je signe':'Signer maintenant')+'</button><button class="mini" id="pp-plus">Plus tard</button></div></div>';
+  document.body.appendChild(o);$('pp-ok').onclick=ses&&ses.eleve&&ses.eleve.signatureModele?function(){o.remove();window.signerAvecModele(x.id);}:allerSigner;$('pp-plus').onclick=function(){o.remove();};
 }
 function rappelPresence(){var b=$('rp-signer');if(b)b.remove();} // bandeau retiré : il cachait le bouton « Suivant » sur téléphone
 ['afficherLecon','afficherQ','afficherExQ'].forEach(function(n){var f=window[n];if(typeof f==='function')window[n]=function(){var r=f.apply(this,arguments);if(ses&&ses.eleve)bientot();return r;};});
@@ -3151,7 +3181,20 @@ function afficher(){
   $('emarg-session-label').textContent=cible?'Session à signer':'Aucune session à signer';
   var desc=p1.querySelector('p');if(desc)desc.innerHTML=cible?'<b>'+dt(cible.date)+'</b>'+(cible.heures?' · '+h(cible.heures):'')+' · '+h(cible.session)+(cible.duree?' · '+h(cible.duree):''):'Le centre vous préviendra ici dès qu’une présence est à signer.';
   $('pad').style.display=cible?'':'none';
-  var bts=p1.querySelector('div[style*="margin-top:12px"]');if(bts){bts.style.display=cible?'':'none';bts.querySelectorAll('button').forEach(function(b){if(/DocuSign/.test(b.textContent))b.style.display='none';});}
+  var bts=$('pad').nextElementSibling; /* repérage par la place : le style réécrit par le navigateur (« margin-top: 12px ») ne se retrouvait plus et le bouton restait caché (corrigé le 23/12/2026) */if(bts){bts.style.display=cible?'':'none';bts.querySelectorAll('button').forEach(function(b){if(/DocuSign/.test(b.textContent))b.style.display='none';});}
+  var sm=e.signatureModele&&imgOk(e.signatureModele.image)?e.signatureModele:null,carte=$('sg-carte');
+  if(!carte){carte=document.createElement('div');carte.id='sg-carte';$('pad').parentNode.insertBefore(carte,$('pad'));}
+  if(sm&&cible){
+    $('pad').style.display='none';if(bts)bts.style.display='none';
+    carte.innerHTML='<div class="sg-apercu"><img src="'+sm.image+'" alt="Votre signature enregistrée"></div><button type="button" class="btn btn-j sg-je" id="sg-je">Je signe</button><button type="button" class="sg-ann" id="sg-chg">Changer ma signature</button>';
+  }else if(sm){
+    carte.innerHTML='<p style="font-size:.85rem;color:#5c6b94;margin:10px 0 0">Signature enregistrée le '+dt(sm.enregistreLe,true)+'. <button type="button" class="sg-ann" id="sg-chg" style="display:inline;margin:0;padding:0 4px">Changer ma signature</button></p>';
+  }else{
+    carte.innerHTML=cible?'<button type="button" class="sg-ann" id="sg-chg" style="margin:0 0 10px">Enregistrer ma signature pour signer en un appui</button>':'';
+  }
+  if($('sg-je'))$('sg-je').onclick=function(){window.signerAvecModele(cible.id);};
+  if($('sg-chg'))$('sg-chg').onclick=function(){ouvrirSignatureModele(false);};
+  setTimeout(verifierSignatureModele,0);
   $('histo-emarg').innerHTML=em.length?em.slice().reverse().map(function(x){return'<tr><td>'+dt(x.date)+'</td><td>'+h(x.session)+'</td><td>'+h(x.duree||'')+'</td><td><span class="'+(x.statut==='attente'?'tagattente':'tagok')+'">'+(x.statut==='attente'?'En attente':x.statut==='valide'?'Validé par le centre':'Signé le '+dt(x.signeLe,true))+'</span></td></tr>';}).join(''):'<tr><td colspan="4" class="pt-vide">Aucun émargement pour l’instant.</td></tr>';
   // documents
   var pd=$('eleve-docs').querySelector('.panelw');
@@ -3203,6 +3246,67 @@ window.vue=function(app,v,btn){
     if(v==='assistant')rendreAssistant(ses.eleve);
     if(v==='messages'&&(ses.eleve.messages||[]).some(function(m){return m.de==='centre'&&!m.lu;}))api('messages_lus').then(function(j){garder(j.eleve);}).catch(function(){});
   }
+};
+
+/* ---------- Signature enregistrée (demande de la direction du 21/12/2026) ----------
+   L'élève dessine sa signature une fois, à la première ouverture de son espace ; ses initiales sont ajoutées automatiquement.
+   Ensuite, pour chaque feuille de présence, il appuie lui-même sur « Je signe » : le serveur appose la signature enregistrée,
+   avec date, heure, appareil et adresse IP. Feuilles de présence seulement : contrats et documents restent signés à chaque fois. */
+function iniLoc(e){return String((e&&(e.initiales||(e.signatureModele&&e.signatureModele.initiales)))||'');}
+function imgOk(u){return /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(String(u||''));}
+function composerSignature(cv,ini){ // tracé recadré + initiales à droite, fond transparent
+  var c=cv.getContext('2d'),w=cv.width,hh=cv.height,d=c.getImageData(0,0,w,hh).data,x0=w,y0=hh,x1=-1,y1=-1,x,y;
+  for(y=0;y<hh;y++)for(x=0;x<w;x++)if(d[(y*w+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(x1-x0<6&&y1-y0<6)return null;
+  var m=8,sx=Math.max(0,x0-m),sy=Math.max(0,y0-m),sw=Math.min(w,x1+m+1)-sx,sh=Math.min(hh,y1+m+1)-sy,H=160,k=Math.min(1,(H-12)/sh),dw=Math.round(sw*k),dh=Math.round(sh*k);
+  var o=document.createElement('canvas'),oc=o.getContext('2d'),f='bold 46px Georgia,"Times New Roman",serif';oc.font=f;var tw=ini?Math.ceil(oc.measureText(ini).width):0;
+  o.width=dw+(ini?tw+44:0)+12;o.height=H;oc=o.getContext('2d');
+  oc.drawImage(cv,sx,sy,sw,sh,6,Math.round((H-dh)/2),dw,dh);
+  if(ini){oc.font=f;oc.fillStyle='#17265C';oc.textBaseline='middle';oc.fillText(ini,dw+32,H/2+2);}
+  return o.toDataURL('image/png');
+}
+function ouvrirSignatureModele(obligatoire){
+  if(!ses||!ses.eleve||$('sg-ov'))return;
+  var e=ses.eleve,ini=iniLoc(e),o=document.createElement('div');o.id='sg-ov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Votre signature');
+  o.innerHTML='<div class="sg-box"><h3>'+(e.signatureModele?'Changer ma signature':'Votre signature')+'</h3><p>'+(e.signatureModele?'La nouvelle signature remplacera l’ancienne pour vos prochaines présences.':'Vous la faites une seule fois. Ensuite, pour chaque présence, un appui sur « Je signe » suffit.')+'</p>'+
+    '<div class="sg-lab">Vos initiales (automatiques)</div><div class="sg-ini"><b>'+h(ini)+'</b><span>'+h((e.prenom||'')+' '+String(e.nom||'').toUpperCase())+'</span></div>'+
+    '<div class="sg-lab">Signez avec le doigt</div><div class="sg-padw"><canvas id="sg-pad" width="700" height="240" aria-label="Zone de signature"></canvas><button type="button" class="sg-eff" id="sg-eff">Effacer</button></div>'+
+    '<label class="sg-ck"><input type="checkbox" id="sg-cons"><span>J’enregistre ma signature. Elle sera apposée sur mes feuilles de présence <b>uniquement quand j’appuie moi-même</b> sur « Je signe ». Date, heure, appareil et adresse IP sont conservés comme preuve.</span></label>'+
+    '<button type="button" class="btn btn-j sg-ok" id="sg-ok" disabled>Enregistrer ma signature</button>'+(obligatoire?'':'<button type="button" class="sg-ann" id="sg-ann">Annuler</button>')+
+    '<p class="sg-note">Vos contrats et documents officiels restent signés à part, à chaque fois.</p></div>';
+  document.body.appendChild(o);
+  var cv=$('sg-pad'),cx=cv.getContext('2d'),trace=false,dessine=false,cons=$('sg-cons'),ok=$('sg-ok');
+  cx.lineWidth=5;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#17265C';
+  function p(ev){var r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left)*cv.width/r.width,y:(ev.clientY-r.top)*cv.height/r.height};}
+  function maj(){ok.disabled=!(trace&&cons.checked);}
+  cv.addEventListener('pointerdown',function(ev){dessine=true;try{cv.setPointerCapture(ev.pointerId);}catch(x){}var q=p(ev);cx.beginPath();cx.moveTo(q.x,q.y);ev.preventDefault();});
+  cv.addEventListener('pointermove',function(ev){if(!dessine)return;var q=p(ev);cx.lineTo(q.x,q.y);cx.stroke();trace=true;maj();ev.preventDefault();});
+  ['pointerup','pointercancel','pointerleave'].forEach(function(t){cv.addEventListener(t,function(){dessine=false;});});
+  $('sg-eff').onclick=function(){cx.clearRect(0,0,cv.width,cv.height);trace=false;maj();};
+  cons.onchange=maj;
+  if($('sg-ann'))$('sg-ann').onclick=function(){o.remove();};
+  ok.onclick=function(){
+    var img=composerSignature(cv,ini);if(!img){info('Signez d’abord dans le cadre.',true);return;}
+    ok.disabled=true;ok.textContent='Enregistrement…';
+    api('signature_enregistrer',{signature:img,consentement:true}).then(function(j){garder(j.eleve);o.remove();afficher();info('Signature enregistrée. Pour vos présences, un appui sur « Je signe » suffit.');})
+      .catch(function(x){info(x.message,true);ok.textContent='Enregistrer ma signature';maj();});
+  };
+}
+window.ouvrirSignatureModele=ouvrirSignatureModele;
+function verifierSignatureModele(){
+  var a=$('app-eleve');if(!ses||!ses.eleve||ses.eleve.signatureModele||!a||a.offsetParent===null)return;
+  ouvrirSignatureModele(!APERCU); // à la première ouverture : obligatoire (l'aperçu public peut la passer)
+}
+window.signerAvecModele=function(id){
+  var em=(ses&&ses.eleve?ses.eleve.emargements:[])||[],cible=em.filter(function(x){return x.statut==='attente'&&(!id||x.id===id);})[0];
+  if(!cible)return;
+  var b=$('sg-je');if(b){b.disabled=true;b.textContent='Signature…';}
+  api('signer',{emargementId:cible.id,modele:true}).then(function(j){
+    garder(j.eleve);afficher.signe=true;afficher();
+    var f=(j.eleve.emargements||[]).filter(function(x){return x.id===cible.id;})[0],ok=$('signok');
+    if(ok){ok.style.display='block';ok.innerHTML='Présence signée le <b>'+dt(f&&f.signeLe||new Date().toISOString(),true)+'</b> avec votre signature enregistrée.';}
+    info('Présence signée.');
+  }).catch(function(x){info(x.message,true);if(b){b.disabled=false;b.textContent='Je signe';}});
 };
 
 /* ---------- Émargement : la signature part au centre, horodatée par le serveur ---------- */
@@ -3918,5 +4022,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="js/fiches.js" defer></script>
 <script src="js/travaux-pratiques.js" defer></script>
 <script src="js/classe-virtuelle.js" defer></script>
+<script src="js/sequences-durees.js" defer></script>
+<script src="js/sequences.js" defer></script>
 </body>
 </html>
